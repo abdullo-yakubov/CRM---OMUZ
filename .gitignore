@@ -1,0 +1,14 @@
+**/bin/
+**/obj/
+**/TestResults/
+node_modules/
+.env
+.idea/
+.vscode/
+.DS_Store
+logs/
+data/
+*.user
+*.suo
+
+.fake

@@ -1,0 +1,31 @@
+@page "/reports"
+@using System.Text.Json
+@inject ApiClient Api
+<div class="head">
+    <div><h1>Отчёты филиала</h1><p>Фильтрация, просмотр и постановка экспорта в очередь</p></div>
+</div>
+<div class="ops">
+    @foreach (var report in reports)
+    {
+        <button class="report-card" type="button" @onclick="() => OpenReport(report.Key)">
+            <span>▤</span><strong>@report.Value</strong><small>Открыть отчёт</small>
+        </button>
+    }
+</div>
+@if (selected is not null)
+{
+    <section class="panel report-result">
+        <div class="report-head"><h2>@reports[selected]</h2><div><button class="btn ghost" @onclick="QueueXlsx">XLSX</button><button class="btn ghost" @onclick="QueuePdf">PDF</button></div></div>
+        @if (loading) { <div class="state">Загрузка…</div> }
+        else if (error is not null) { <div class="alert">@error</div> }
+        else if (result.HasValue) { <pre class="modal-preview">@JsonSerializer.Serialize(result.Value, new JsonSerializerOptions { WriteIndented = true })</pre> }
+        @if (message is not null) { <div class="notice">@message</div> }
+    </section>
+}
+@code {
+    private readonly Dictionary<string,string> reports=new(){{"students","Студенты"},{"teachers","Преподаватели"},{"employees","Сотрудники"},{"attendance","Посещаемость"},{"courses","Курсы"},{"finances","Финансы"},{"awards","Награды"},{"academic","Успеваемость"}};
+    private string? selected; private JsonElement? result; private string? error; private string? message; private bool loading;
+    private async Task OpenReport(string key){selected=key;loading=true;error=null;message=null;try{result=await Api.GetAsync<JsonElement>($"api/v1/reports/{key}?page=1&pageSize=100");}catch(Exception ex){error=ex.Message;}finally{loading=false;}}
+    private Task QueueXlsx()=>QueueExport("xlsx"); private Task QueuePdf()=>QueueExport("pdf");
+    private async Task QueueExport(string format){if(selected is null)return;message=null;error=null;try{var response=await Api.PostAsync<JsonElement>("api/v1/exports",new{reportType=selected,format});message=response.ValueKind==JsonValueKind.Object&&response.TryGetProperty("jobId",out var jobId)?$"Экспорт {format.ToUpperInvariant()} поставлен в очередь. Задание: {jobId}":"Экспорт поставлен в очередь.";}catch(Exception ex){error=ex.Message;}}
+}

@@ -1,0 +1,6 @@
+@page "/notifications"
+<EntityList Title="Уведомления" Description="Центр уведомлений и планирование отправки" Endpoint="api/v1/notifications" Columns="columns" Fields="fields" />
+@code {
+    private static readonly EntityList.Column[] columns=[new("createdAt","Дата"),new("title","Тема"),new("body","Сообщение"),new("readAt","Прочитано")];
+    private static readonly EntityList.Field[] fields=[new("userId","ID получателя",EntityList.FieldKind.Guid,true),new("title","Тема",Required:true),new("body","Сообщение",EntityList.FieldKind.Multiline,true,Wide:true),new("scheduledAt","Запланировать на",EntityList.FieldKind.DateTime)];
+}

@@ -1,0 +1,7 @@
+@page "/students"
+<EntityList Title="Студенты" Description="Зачисление, статусы и переводы" Endpoint="api/v1/students" Columns="cols" Fields="fields" />
+@code {
+    static readonly EntityList.Column[]
+    cols = [new("firstName", "Имя"), new("lastName", "Фамилия"), new("phone", "Телефон"), new("status", "Статус")];
+    static readonly EntityList.Field[] fields=[new("firstName","Имя",Required:true),new("lastName","Фамилия",Required:true),new("email","Email",EntityList.FieldKind.Email),new("phone","Телефон"),new("passportNumber","Номер паспорта"),new("birthDate","Дата рождения",EntityList.FieldKind.Date),new("branchId","ID филиала",EntityList.FieldKind.Guid,true)];
+}

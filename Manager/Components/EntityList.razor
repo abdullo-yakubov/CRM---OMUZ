@@ -1,0 +1,372 @@
+@using System.Text
+@using System.Text.Json
+@inject ApiClient Api
+@inject AuthState Auth
+@inject IJSRuntime JS
+<section>
+    <div class="head">
+        <div>
+            <h1>@Title</h1>
+            <p>@Description</p>
+        </div>
+        <div class="toolbar">
+            <button class="btn ghost" type="button" @onclick="ExportAsync" disabled="@loading || exporting">@(exporting ? "Экспорт…" : "Экспорт")</button>
+            @if (CanCreate && Auth.CanEdit) { <button class="btn primary" type="button" @onclick="OpenCreate">＋ Добавить</button> }
+        </div>
+    </div>
+    <div class="filters">
+        <input @bind="search" placeholder="Поиск…" @onkeydown="HandleSearchKeyDown" />
+        <button class="btn ghost" type="button" @onclick="() => Load(1)">Найти</button>
+    </div>
+    @if (!string.IsNullOrWhiteSpace(exportMessage)) { <div class="export-message">@exportMessage</div> }
+    @if (loading)
+    {
+        <div class="state">Загрузка…</div>
+    }
+    else if (error is not null)
+    {
+        <div class="state alert">@error <button class="btn ghost" type="button" @onclick="() => Load(page)">Повторить</button></div>
+    }
+    else if (data?.Items.Count == 0)
+    {
+        <div class="state">Нет данных</div>
+    }
+    else
+    {
+        <div class="table">
+            <table>
+                <thead>
+                    <tr>
+                        @foreach (var c in Columns)
+                        {
+                            <th>@c.Label</th>
+                        }
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in data!.Items)
+                    {
+                        <tr>
+                            @foreach (var c in Columns)
+                            {
+                                <td>@Value(item, c.Key)</td>
+                            }
+                            <td><button class="more" type="button" title="Открыть" @onclick="() => OpenDetails(item)">•••</button></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+            <footer class="pager">
+                <span>Всего: @data.TotalCount</span>
+                <div class="pager-actions">
+                    <button class="btn ghost" type="button" @onclick="PreviousPage" disabled="@(page <= 1 || loading)">←</button>
+                    <span>Страница @(page) / @Math.Max(1, data.TotalPages)</span>
+                    <button class="btn ghost" type="button" @onclick="NextPage" disabled="@(data is null || page >= Math.Max(1, data.TotalPages) || loading)">→</button>
+                </div>
+            </footer>
+        </div>
+    }
+</section>
+@if (modalOpen)
+{
+    <div class="modal-backdrop" @onclick="CloseModal">
+        <div class="modal-card" @onclick:stopPropagation="true">
+            <div class="modal-head">
+                <div>
+                    <h3>@modalTitle</h3>
+                    <p>@modalDescription</p>
+                </div>
+                <button class="btn ghost" type="button" @onclick="CloseModal">✕</button>
+            </div>
+            @if (modalMode == ModalMode.Create)
+            {
+                <div class="entity-form">
+                    @foreach (var field in Fields)
+                    {
+                        <label class="form-field @(field.Wide ? "wide" : "")">
+                            <span>@field.Label@(field.Required ? " *" : "")</span>
+                            @if (field.Options is { Length: > 0 })
+                            {
+                                <select value="@GetFormValue(field.Key)" @onchange="e => SetFormValue(field.Key, e.Value?.ToString())" required="@field.Required">
+                                    <option value="">Выберите…</option>
+                                    @foreach (var option in field.Options) { <option value="@option.Value">@option.Label</option> }
+                                </select>
+                            }
+                            else if (field.Kind == FieldKind.Boolean)
+                            {
+                                <input type="checkbox" checked="@GetBoolValue(field.Key)" @onchange="e => SetFormValue(field.Key, e.Value?.ToString())" />
+                            }
+                            else if (field.Kind == FieldKind.Multiline)
+                            {
+                                <textarea value="@GetFormValue(field.Key)" @oninput="e => SetFormValue(field.Key, e.Value?.ToString())" placeholder="@field.Placeholder" required="@field.Required"></textarea>
+                            }
+                            else
+                            {
+                                <input type="@InputType(field.Kind)" value="@GetFormValue(field.Key)" @oninput="e => SetFormValue(field.Key, e.Value?.ToString())" placeholder="@field.Placeholder" required="@field.Required" step="@(field.Kind == FieldKind.Number ? "any" : null)" />
+                            }
+                            @if (!string.IsNullOrWhiteSpace(field.Hint)) { <small>@field.Hint</small> }
+                        </label>
+                    }
+                </div>
+            }
+            else if (selectedItem.HasValue)
+            {
+                <pre class="modal-preview">@selectedItem.Value.GetRawText()</pre>
+            }
+            @if (!string.IsNullOrWhiteSpace(modalError))
+            {
+                <div class="alert" style="margin-top:12px">@modalError</div>
+            }
+            <div class="modal-actions">
+                @if (modalMode == ModalMode.Create)
+                {
+                    <button class="btn ghost" type="button" @onclick="ResetForm">Очистить</button>
+                    <button class="btn primary" type="button" @onclick="SubmitCreateAsync" disabled="@loading">Сохранить</button>
+                }
+                else
+                {
+                    <button class="btn ghost" type="button" @onclick="CopyCurrentAsync">Копировать</button>
+                    <button class="btn primary" type="button" @onclick="OpenSelectedAsCreate">Использовать как шаблон</button>
+                }
+            </div>
+        </div>
+    </div>
+}
+@code {
+    [Parameter, EditorRequired] public string Title { get; set; } = "";
+    [Parameter] public string Description { get; set; } = "Данные текущего филиала";
+    [Parameter, EditorRequired] public string Endpoint { get; set; } = "";
+    [Parameter, EditorRequired] public Column[] Columns { get; set; } = [];
+    [Parameter] public Field[] Fields { get; set; } = [];
+    [Parameter] public bool CanCreate { get; set; } = true;
+
+    private enum ModalMode { None, Create, Details }
+    private PageResult<JsonElement>? data;
+    private bool loading = true;
+    private bool exporting;
+    private string? error;
+    private string? modalError;
+    private string? exportMessage;
+    private string search = "";
+    private int page = 1;
+    private ModalMode modalMode = ModalMode.None;
+    private string modalTitle = "";
+    private string modalDescription = "";
+    private JsonElement? selectedItem;
+    private readonly Dictionary<string, string> form = new(StringComparer.OrdinalIgnoreCase);
+    private bool modalOpen => modalMode != ModalMode.None;
+
+    protected override async Task OnParametersSetAsync() => await Load(page);
+    private async Task Load() => await Load(page);
+
+    private async Task Load(int targetPage)
+    {
+        loading = true;
+        error = null;
+        page = Math.Max(1, targetPage);
+        try
+        {
+            var separator = Endpoint.Contains('?') ? '&' : '?';
+            data = await Api.PageAsync<JsonElement>($"{Endpoint}{separator}page={page}&pageSize=25&search={Uri.EscapeDataString(search)}");
+            page = data.Page;
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            loading = false;
+        }
+    }
+
+    private Task HandleSearchKeyDown(KeyboardEventArgs args) => args.Key == "Enter" ? Load(1) : Task.CompletedTask;
+    private Task PreviousPage() => page > 1 ? Load(page - 1) : Task.CompletedTask;
+    private Task NextPage() => data is not null && page < Math.Max(1, data.TotalPages) ? Load(page + 1) : Task.CompletedTask;
+
+    private void OpenCreate()
+    {
+        selectedItem = null;
+        modalMode = ModalMode.Create;
+        modalTitle = $"Добавить: {Title}";
+        modalDescription = "Заполните поля. Поля со звёздочкой обязательны.";
+        ResetForm();
+        modalError = null;
+    }
+
+    private void OpenDetails(JsonElement item)
+    {
+        selectedItem = item.Clone();
+        modalMode = ModalMode.Details;
+        modalTitle = $"{Title}: данные строки";
+        modalDescription = "Сырые данные выбранной записи.";
+        modalError = null;
+    }
+
+    private void OpenSelectedAsCreate()
+    {
+        if (!selectedItem.HasValue) return;
+        modalMode = ModalMode.Create;
+        modalTitle = $"Добавить: {Title}";
+        modalDescription = "Проверьте данные перед сохранением.";
+        ResetForm();
+        foreach (var field in Fields)
+            if (selectedItem.Value.TryGetProperty(field.Key, out var value)) form[field.Key] = value.ValueKind == JsonValueKind.String ? value.GetString() ?? "" : value.ToString();
+        modalError = null;
+    }
+
+    private void CloseModal()
+    {
+        modalMode = ModalMode.None;
+        selectedItem = null;
+        modalError = null;
+    }
+
+    private void ResetForm()
+    {
+        form.Clear();
+        foreach (var field in Fields) form[field.Key] = field.DefaultValue ?? (field.Kind == FieldKind.Boolean ? "false" : "");
+        modalError = null;
+    }
+    private string GetFormValue(string key) => form.TryGetValue(key, out var value) ? value : "";
+    private bool GetBoolValue(string key) => bool.TryParse(GetFormValue(key), out var value) && value;
+    private void SetFormValue(string key, string? value) => form[key] = value ?? "";
+    private static string InputType(FieldKind kind) => kind switch { FieldKind.Number => "number", FieldKind.Date => "date", FieldKind.Time => "time", FieldKind.Email => "email", FieldKind.Password => "password", FieldKind.DateTime => "datetime-local", _ => "text" };
+
+    private async Task SubmitCreateAsync()
+    {
+        modalError = null;
+        try
+        {
+            foreach (var field in Fields.Where(x => x.Required))
+                if (string.IsNullOrWhiteSpace(GetFormValue(field.Key))) throw new InvalidOperationException($"Поле «{field.Label}» обязательно.");
+            ValidateForm();
+            await Api.PostAsync<JsonElement>(Endpoint, BuildPayload());
+            CloseModal();
+            await Load(1);
+        }
+        catch (Exception ex)
+        {
+            modalError = ex.Message;
+        }
+    }
+
+    private void ValidateForm()
+    {
+        foreach (var field in Fields)
+        {
+            var value = GetFormValue(field.Key).Trim(); if (string.IsNullOrWhiteSpace(value)) continue;
+            if (field.Kind == FieldKind.Guid && !Guid.TryParse(value, out _)) throw new InvalidOperationException($"Поле «{field.Label}» должно содержать UUID или быть пустым.");
+            if (field.Kind == FieldKind.GuidArray && value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Any(x => !Guid.TryParse(x, out _))) throw new InvalidOperationException($"Поле «{field.Label}» должно содержать UUID через запятую.");
+            if (field.Kind == FieldKind.Integer && !int.TryParse(value, out _)) throw new InvalidOperationException($"Поле «{field.Label}» должно быть целым числом.");
+            if (field.Kind == FieldKind.Number && !decimal.TryParse(value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out _)) throw new InvalidOperationException($"Поле «{field.Label}» должно быть числом.");
+        }
+    }
+
+    private Dictionary<string, object?> BuildPayload()
+    {
+        var payload = new Dictionary<string, object?>();
+        foreach (var field in Fields)
+        {
+            var value = GetFormValue(field.Key).Trim();
+            payload[field.Key] = field.Kind switch
+            {
+                _ when field.Options is { Length: > 0 } && int.TryParse(value, out var optionNumber) => optionNumber,
+                FieldKind.Number when decimal.TryParse(value, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out var number) => number,
+                FieldKind.Integer when int.TryParse(value, out var integer) => integer,
+                FieldKind.Boolean => bool.TryParse(value, out var boolean) && boolean,
+                FieldKind.StringArray => value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries),
+                FieldKind.GuidArray => value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries).Select(Guid.Parse).ToArray(),
+                _ => string.IsNullOrWhiteSpace(value) && !field.Required ? null : value
+            };
+        }
+        return payload;
+    }
+
+    private async Task CopyCurrentAsync()
+    {
+        if (!selectedItem.HasValue) return;
+        await JS.InvokeVoidAsync("omuzPrefs.copyText", selectedItem.Value.GetRawText());
+    }
+
+    private async Task ExportAsync()
+    {
+        exporting = true;
+        error = null;
+        exportMessage = null;
+        try
+        {
+            var items = await LoadAllAsync();
+            var csv = BuildCsv(items);
+            var downloaded = await JS.InvokeAsync<bool>("omuzPrefs.downloadText", $"{Slugify(Title)}.csv", csv, "text/csv;charset=utf-8");
+            if (!downloaded) throw new InvalidOperationException("Браузер заблокировал скачивание файла.");
+            exportMessage = $"CSV экспортирован: {items.Count} записей.";
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+        finally
+        {
+            exporting = false;
+        }
+    }
+
+    private async Task<List<JsonElement>> LoadAllAsync()
+    {
+        var items = new List<JsonElement>();
+        var currentPage = 1;
+        while (true)
+        {
+            var separator = Endpoint.Contains('?') ? '&' : '?';
+            var result = await Api.PageAsync<JsonElement>($"{Endpoint}{separator}page={currentPage}&pageSize=100&search={Uri.EscapeDataString(search)}");
+            items.AddRange(result.Items);
+            if (currentPage >= Math.Max(1, result.TotalPages)) break;
+            currentPage++;
+        }
+        return items;
+    }
+
+    private string BuildCsv(IEnumerable<JsonElement> items)
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine(string.Join(",", Columns.Select(c => EscapeCsv(c.Label))));
+        foreach (var item in items)
+        {
+            sb.AppendLine(string.Join(",", Columns.Select(c => EscapeCsv(Value(item, c.Key)))));
+        }
+        return sb.ToString();
+    }
+
+    private static string EscapeCsv(string value)
+    {
+        var escaped = value.Replace("\"", "\"\"");
+        return escaped.Contains(',') || escaped.Contains('\n') || escaped.Contains('\r') ? $"\"{escaped}\"" : escaped;
+    }
+
+    private static string Slugify(string value)
+    {
+        var chars = value.Trim().ToLowerInvariant().Select(ch => char.IsLetterOrDigit(ch) ? ch : '_').ToArray();
+        return new string(chars).Trim('_');
+    }
+
+    private static string Value(JsonElement item, string key)
+    {
+        if (!item.TryGetProperty(key, out var value)) return "—";
+        return value.ValueKind switch
+        {
+            JsonValueKind.String => value.GetString() ?? "—",
+            JsonValueKind.Number => value.ToString(),
+            JsonValueKind.True => "Да",
+            JsonValueKind.False => "Нет",
+            JsonValueKind.Null => "—",
+            _ => value.GetRawText()
+        };
+    }
+
+    public sealed record Column(string Key, string Label);
+    public enum FieldKind { Text, Multiline, Email, Password, Number, Integer, Boolean, Date, DateTime, Time, Guid, StringArray, GuidArray }
+    public sealed record Option(string Value, string Label);
+    public sealed record Field(string Key, string Label, FieldKind Kind = FieldKind.Text, bool Required = false, string? Placeholder = null, string? Hint = null, Option[]? Options = null, string? DefaultValue = null, bool Wide = false);
+}

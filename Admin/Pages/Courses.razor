@@ -1,0 +1,8 @@
+@page "/courses"
+<EntityList Title="Курсы" Description="Каталог, стоимость, преподаватели и прогресс" Endpoint="api/v1/courses"
+            Columns="columns" Fields="fields" />
+@code {
+    private static readonly EntityList.Column[]
+    columns = [new("name", "Название"), new("durationHours", "Часы"), new("price", "Стоимость"), new("status", "Статус"), new("branchId", "Филиал")];
+    private static readonly EntityList.Field[] fields = [new("name","Название",Required:true),new("description","Описание",EntityList.FieldKind.Multiline,Wide:true),new("durationHours","Длительность, часов",EntityList.FieldKind.Integer,true),new("price","Цена, TJS",EntityList.FieldKind.Number,true),new("startDate","Дата начала",EntityList.FieldKind.Date),new("endDate","Дата окончания",EntityList.FieldKind.Date),new("status","Статус",Options:[new("0","Черновик"),new("1","Активный"),new("2","Завершён"),new("3","Архив")],DefaultValue:"0"),new("branchId","ID филиала",EntityList.FieldKind.Guid,true)];
+}

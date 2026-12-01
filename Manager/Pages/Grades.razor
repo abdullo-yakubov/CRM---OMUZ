@@ -1,0 +1,7 @@
+@page "/grades"
+<EntityList Title="Оценки и GPA" Endpoint="api/v1/grades" Columns="cols" Fields="fields" />
+@code {
+    static readonly EntityList.Column[]
+    cols = [new("studentId", "Студент"), new("score", "Балл"), new("letterGrade", "Оценка"), new("gpaPoints", "GPA")];
+    static readonly EntityList.Field[] fields=[new("assessmentId","ID контрольной работы",EntityList.FieldKind.Guid,true),new("studentId","ID студента",EntityList.FieldKind.Guid,true),new("score","Балл",EntityList.FieldKind.Number,true),new("changeReason","Причина изменения",EntityList.FieldKind.Multiline,Wide:true)];
+}

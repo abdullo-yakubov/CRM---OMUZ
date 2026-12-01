@@ -1,0 +1,45 @@
+@page "/login"
+@layout Admin.Layout.EmptyLayout
+@inject AuthState Auth
+@inject NavigationManager Navigation
+<PageTitle>Вход — Omuz Admin</PageTitle>
+<div class="auth-preferences"><select class="pill" data-language-select onchange="omuzPrefs.setLanguage(this.value)">
+    <option value="ru">RU</option>
+    <option value="en">EN</option>
+    <option value="tg">TJ</option>
+</select><button class="round" data-theme-button onclick="omuzPrefs.toggleTheme()">☀</button></div>
+<main class="login">
+    <section class="login-brand">
+        <div class="logo">O</div>
+        <h1>Omuz Admin</h1>
+        <p>Полное управление учебной организацией</p>
+    </section>
+    <EditForm Model="model" OnValidSubmit="Submit" FormName="login">
+        <div class="login-card">
+            <h2>Вход в систему</h2>
+            <p class="muted">Используйте административную учётную запись</p>@if(error is not null){
+            <div class="alert">
+                @error</div>
+            }
+            <label>Email или логин</label>
+            <InputText @bind-Value="model.UserName" autocomplete="username" /><label>Пароль</label>
+            <InputText @bind-Value="model.Password" type="password" autocomplete="current-password" /><button
+            class="btn primary" disabled="@busy">@(busy ? "Проверяем…" : "Войти")</button>
+        </div>
+    </EditForm>
+</main>
+@code {
+    private LoginModel model = new(); private bool busy; private string? error; private async Task
+    Submit()
+    {
+        busy = true; error = null; if (await Auth.LoginAsync(model.UserName, model.Password)) Navigation.NavigateTo("/");
+        else
+            error = "Неверный логин, пароль или недостаточно прав."; busy = false;
+    }
+    private sealed class LoginModel
+    {
+        public string
+            UserName
+        { get; set; } = ""; public string Password { get; set; } = "";
+    }
+}

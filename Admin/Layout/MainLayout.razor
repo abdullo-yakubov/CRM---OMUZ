@@ -1,0 +1,39 @@
+@inherits LayoutComponentBase
+@inject AuthState Auth
+@inject NavigationManager Navigation
+@if (Auth.IsAuthenticated)
+{
+    <div class="shell">
+        <aside class="sidebar"><a class="brand" href="/"><span class="logo">O</span><span>Omuz
+            <small>ADMIN</small></span></a>
+            <nav>
+                <NavLink href="/" Match="NavLinkMatch.All"><span>▦</span>Статистика</NavLink>
+                <NavLink href="/students"><span>♙</span>Студенты</NavLink>
+                <NavLink href="/awards"><span>◇</span>Награды</NavLink>
+                <NavLink href="/groups"><span>◉</span>Группы</NavLink>
+                <NavLink href="/employees"><span>♜</span>Сотрудники</NavLink>
+                <NavLink href="/schedules"><span>▤</span>Расписание</NavLink>
+                <NavLink href="/courses"><span>▱</span>Курсы</NavLink>
+                <NavLink href="/administration"><span>⚙</span>Администрация</NavLink>
+                <NavLink href="/branches"><span>⌂</span>Филиалы</NavLink>
+            </nav>
+            <div class="sidebar-bottom">
+                <div class="mini-profile"><span class="avatar">SA</span>
+                    <div><strong>@Auth.UserName</strong><small>Omuz CRM</small></div>
+                </div><button class="btn ghost" @onclick="Logout"><span aria-hidden="true">↪</span><span>Выйти</span></button>
+            </div>
+        </aside>
+        <section class="workspace">
+            <header><button class="round mobile-nav-button" onclick="omuzPrefs.toggleSidebar()" aria-label="Открыть меню">☰</button>
+                <div class="header-actions"><select class="pill" data-language-select onchange="omuzPrefs.setLanguage(this.value)" aria-label="Language"><option value="ru">RU</option><option value="en">EN</option><option value="tg">TJ</option></select><button class="round" data-theme-button onclick="omuzPrefs.toggleTheme()" aria-label="Theme">☀</button><a class="round" href="/notifications" aria-label="Уведомления">♢</a></div>
+                </header>
+                <main class="page">@Body</main>
+            </section>
+        </div>
+    }
+@code {
+    protected override void OnInitialized() { if (!Auth.IsAuthenticated) Navigation.NavigateTo("/login"); }
+    private async
+    Task Logout()
+    { await Auth.LogoutAsync(); Navigation.NavigateTo("/login", true); }
+}

@@ -1,0 +1,9 @@
+<div class="stat @Tone"><span class="stat-icon">@Icon</span>
+    <div><small>@Label</small><strong>@Value</strong></div><span class="trend @(Trend < 0 ? "negative" : "")">@(Trend >= 0 ? "↗" : "↘") @Math.Abs(Trend).ToString("0.#")%</span>
+</div>
+@code {
+    [Parameter] public string Label { get; set; } = ""; [Parameter] public string Value { get; set; } = ""; [Parameter]
+    public string
+    Tone
+    { get; set; } = ""; [Parameter] public string Icon { get; set; } = ""; [Parameter] public decimal Trend { get; set; }
+}

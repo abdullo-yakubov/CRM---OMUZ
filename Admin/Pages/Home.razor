@@ -1,0 +1,84 @@
+@page "/"
+@implements IAsyncDisposable
+@inject ApiClient Api
+<PageTitle>Статистика — Omuz Admin</PageTitle>
+<div class="page-head">
+    <div>
+        <h1>Статистика</h1>
+        <p>Обзор ключевых показателей организации</p>
+    </div><div class="toolbar"><button class="btn ghost" type="button" @onclick="RefreshAsync" disabled="@refreshing">@(refreshing ? "Обновление…" : "↻ Обновить")</button><button class="btn ghost" type="button" @onclick="TogglePeriod">@PeriodLabel</button></div>
+</div>
+@if (data is null)
+{
+    <div class="state"><span class="spinner"></span>Загрузка показателей…</div>
+}
+else
+{
+
+    <div class="stats">
+        <Stat Label="Всего студентов" Value="@data.TotalStudents.ToString()" Trend="@data.StudentGrowth" Tone="violet" Icon="♙" />
+        <Stat Label="Активные студенты" Value="@data.ActiveStudents.ToString()" Trend="@data.ActiveStudentGrowth" Tone="green" Icon="✓" />
+        <Stat Label="Курсы" Value="@data.Courses.ToString()" Trend="@data.CourseGrowth" Tone="blue" Icon="▱" />
+        <Stat Label="Группы" Value="@data.Groups.ToString()" Trend="@data.GroupGrowth" Tone="amber" Icon="◉" />
+    </div>
+    <div class="dashboard-grid">
+        <section class="panel">
+            <div class="panel-title">
+                <h2>Динамика зачислений</h2><span class="pill">@data.Year</span>
+            </div>
+            <div class="chart">@foreach(var h in ChartHeights){
+                <i
+                style="height:@($"{h}%")"></i>
+            }
+        </div>
+        <div class="months">
+            <span>Янв</span><span>Мар</span><span>Май</span><span>Июл</span><span>Сен</span><span>Ноя</span></div>
+        </section>
+        <section class="panel">
+            <div class="panel-title">
+                <h2>Финансы</h2>
+            </div>
+            <div class="finance"><small>Доход за период</small><strong>@data.Income.ToString("N0") TJS</strong><span
+                class="positive">↑ по проведённым операциям</span></div>
+                <div class="meter"><i style="width:@($"{data.FinanceNetPercent}%")"></i></div>
+                <p class="muted">Возвраты: @data.Refunds.ToString("N0") TJS. Чистый показатель: @data.FinanceNetPercent%.</p>
+            </section>
+        </div>
+    }
+@code {
+    private Dashboard? data;
+    private int periodDays = 30;
+    private bool refreshing;
+    private PeriodicTimer? refreshTimer;
+    private Task? refreshLoop;
+    private string PeriodLabel => periodDays == 30 ? "Последние 30 дней⌄" : periodDays == 90 ? "Последние 90 дней⌄" : "Все периоды⌄";
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadAsync();
+        refreshTimer = new PeriodicTimer(TimeSpan.FromSeconds(10));
+        refreshLoop = RefreshLoopAsync();
+    }
+    private async Task TogglePeriod()
+    {
+        periodDays = periodDays == 30 ? 90 : periodDays == 90 ? 0 : 30;
+        await LoadAsync();
+    }
+    private async Task LoadAsync()
+    {
+        try
+        {
+            var path = periodDays == 0
+                ? "api/v1/dashboard"
+                : $"api/v1/dashboard?from={DateOnly.FromDateTime(DateTime.UtcNow.Date.AddDays(-periodDays)):yyyy-MM-dd}&to={DateOnly.FromDateTime(DateTime.UtcNow):yyyy-MM-dd}";
+            data = await Api.GetAsync<Dashboard>(path);
+        }
+        catch { data = new(0, 0, 0, 0, 0, 0, 0, DateTime.UtcNow.Year, new int[12], [], 0, 0, 0, 0, 0); }
+    }
+    private async Task RefreshAsync(){refreshing=true;try{await LoadAsync();}finally{refreshing=false;}}
+    private async Task RefreshLoopAsync(){try{while(refreshTimer is not null&&await refreshTimer.WaitForNextTickAsync()){await InvokeAsync(async()=>{await LoadAsync();StateHasChanged();});}}catch(OperationCanceledException){}}
+    public async ValueTask DisposeAsync(){if(refreshTimer is null)return;refreshTimer.Dispose();if(refreshLoop is not null)try{await refreshLoop;}catch(OperationCanceledException){}refreshTimer=null;}
+    private int[] ChartHeights { get { var values=data?.EnrollmentTrends??new int[12];var max=values.Length==0?0:values.Max();return values.Select(x=>max==0?0:Math.Max(3,(int)Math.Round(x*100d/max))).ToArray(); } }
+    private sealed record GroupLoad(string Name,int Capacity,int ActiveStudents,int Percent);
+    private sealed record Dashboard(int
+    TotalStudents, int ActiveStudents, int FinishedStudents, int Courses, int Groups, decimal Income, decimal Refunds, int Year, int[] EnrollmentTrends, GroupLoad[] GroupLoads, decimal StudentGrowth, decimal ActiveStudentGrowth, decimal CourseGrowth, decimal GroupGrowth, int FinanceNetPercent);
+}
