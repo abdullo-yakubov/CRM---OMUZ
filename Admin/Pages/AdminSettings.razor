@@ -1,0 +1,6 @@
+@page "/administration/settings"
+<EntityList Title="Системные настройки" Description="Параметры локализации, интеграций и организации" Endpoint="api/v1/admin/settings" Columns="columns" Fields="fields" CreateRole="SuperAdmin" />
+@code {
+    private static readonly EntityList.Column[] columns=[new("key","Ключ"),new("value","Значение"),new("description","Описание")];
+    private static readonly EntityList.Field[] fields=[new("key","Уникальный ключ",Required:true),new("value","Значение",Required:true),new("description","Описание",EntityList.FieldKind.Multiline,Wide:true)];
+}

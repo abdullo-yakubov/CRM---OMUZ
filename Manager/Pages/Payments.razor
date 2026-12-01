@@ -1,0 +1,7 @@
+@page "/payments"
+<EntityList Title="Оплаты и задолженности" Endpoint="api/v1/payments" Columns="cols" Fields="fields" />
+@code {
+    static readonly EntityList.Column[]
+    cols = [new("occurredAt", "Дата"), new("studentId", "Студент"), new("amount", "Сумма"), new("currency", "Валюта"), new("status", "Статус")];
+    static readonly EntityList.Field[] fields=[new("studentId","ID студента",EntityList.FieldKind.Guid,true),new("categoryId","ID категории",EntityList.FieldKind.Guid,true),new("courseId","ID курса",EntityList.FieldKind.Guid),new("branchId","ID филиала",EntityList.FieldKind.Guid,true),new("amount","Сумма, TJS",EntityList.FieldKind.Number,true),new("currency","Валюта",DefaultValue:"TJS"),new("method","Способ оплаты"),new("transactionNumber","Номер транзакции"),new("type","Тип",Options:[new("0","Начисление"),new("1","Поступление"),new("2","Возврат"),new("3","Скидка"),new("4","Корректировка"),new("5","Сторно")],Required:true),new("status","Статус",Options:[new("0","Черновик"),new("1","Проведён"),new("2","Отменён")],DefaultValue:"0"),new("occurredAt","Дата и время",EntityList.FieldKind.DateTime,true)];
+}

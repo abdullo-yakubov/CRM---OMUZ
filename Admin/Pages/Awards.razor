@@ -1,0 +1,8 @@
+@page "/awards"
+<EntityList Title="Награды" Description="Достижения и сертификаты студентов" Endpoint="api/v1/awards"
+            Columns="columns" Fields="fields" />
+@code {
+    private static readonly EntityList.Column[]
+    columns = [new("title", "Название"), new("type", "Тип"), new("awardedOn", "Дата"), new("studentId", "Студент")];
+    private static readonly EntityList.Field[] fields = [new("studentId","ID студента",EntityList.FieldKind.Guid,true),new("title","Название",Required:true),new("description","Описание",EntityList.FieldKind.Multiline,Wide:true),new("type","Тип",Required:true),new("awardedOn","Дата награждения",EntityList.FieldKind.Date,true)];
+}

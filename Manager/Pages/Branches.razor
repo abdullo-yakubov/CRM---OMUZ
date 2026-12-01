@@ -1,0 +1,6 @@
+@page "/branches"
+<EntityList Title="Филиалы" Description="Доступные филиалы и показатели" Endpoint="api/v1/branches" Columns="cols" CanCreate="false" />
+@code {
+    static readonly EntityList.Column[]
+    cols = [new("name", "Название"), new("code", "Код"), new("address", "Адрес"), new("isActive", "Активен")];
+}

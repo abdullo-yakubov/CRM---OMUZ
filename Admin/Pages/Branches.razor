@@ -1,0 +1,8 @@
+@page "/branches"
+<EntityList Title="Филиалы" Description="Адреса, руководители и параметры филиалов" Endpoint="api/v1/branches"
+            Columns="columns" Fields="fields" CreateRole="SuperAdmin" />
+@code {
+    private static readonly EntityList.Column[]
+    columns = [new("name", "Название"), new("code", "Код"), new("address", "Адрес"), new("phone", "Телефон"), new("isActive", "Активен")];
+    private static readonly EntityList.Field[] fields = [new("name","Название",Required:true),new("code","Уникальный код",Required:true),new("address","Адрес",Required:true),new("phone","Телефон"),new("email","Email",EntityList.FieldKind.Email),new("timeZone","Часовой пояс",DefaultValue:"Asia/Dushanbe"),new("managerId","ID руководителя",EntityList.FieldKind.Guid,Hint:"Необязательно. Укажите UUID пользователя, обычное число не принимается."),new("isActive","Активен",EntityList.FieldKind.Boolean,DefaultValue:"true")];
+}

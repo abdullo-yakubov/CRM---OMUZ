@@ -1,0 +1,6 @@
+@page "/administration/audit"
+<EntityList Title="Журнал аудита" Endpoint="api/v1/admin/audit" Columns="columns" CanCreate="false" />
+@code {
+    private static readonly EntityList.Column[]
+    columns = [new("createdAt", "Время"), new("action", "Действие"), new("entityType", "Объект"), new("entityId", "ID"), new("succeeded", "Результат")];
+}

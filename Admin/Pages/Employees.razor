@@ -1,0 +1,8 @@
+@page "/employees"
+<EntityList Title="Сотрудники" Description="Сотрудники, преподаватели, отделы и зарплата" Endpoint="api/v1/employees"
+            Columns="columns" Fields="fields" />
+@code {
+    private static readonly EntityList.Column[]
+    columns = [new("firstName", "Имя"), new("lastName", "Фамилия"), new("position", "Должность"), new("salary", "Оклад"), new("status", "Статус")];
+    private static readonly EntityList.Field[] fields = [new("firstName","Имя",Required:true),new("lastName","Фамилия",Required:true),new("email","Email",EntityList.FieldKind.Email),new("phone","Телефон"),new("position","Должность",Required:true),new("departmentId","ID отдела",EntityList.FieldKind.Guid),new("branchId","ID филиала",EntityList.FieldKind.Guid,true),new("salary","Оклад, TJS",EntityList.FieldKind.Number,true,DefaultValue:"0"),new("hireDate","Дата найма",EntityList.FieldKind.Date,true),new("status","Статус",Options:[new("0","Активен"),new("1","В отпуске"),new("2","Уволен")],DefaultValue:"0")];
+}

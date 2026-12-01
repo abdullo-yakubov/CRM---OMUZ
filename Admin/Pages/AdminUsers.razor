@@ -1,0 +1,7 @@
+@page "/administration/users"
+<EntityList Title="Пользователи" Endpoint="api/v1/admin/users" Columns="columns" Fields="fields" />
+@code {
+    private static readonly EntityList.Column[]
+    columns = [new("userName", "Логин"), new("email", "Email"), new("firstName", "Имя"), new("lastName", "Фамилия"), new("isActive", "Активен")];
+    private static readonly EntityList.Field[] fields = [new("email","Email",EntityList.FieldKind.Email,true),new("password","Пароль",EntityList.FieldKind.Password,true,Hint:"Минимум 8 символов, цифра и спецсимвол"),new("firstName","Имя",Required:true),new("lastName","Фамилия",Required:true),new("emailConfirmed","Email подтверждён",EntityList.FieldKind.Boolean,DefaultValue:"true"),new("roles","Роли",EntityList.FieldKind.StringArray,true,Placeholder:"Manager, Teacher",Hint:"Через запятую"),new("branchIds","ID филиалов",EntityList.FieldKind.GuidArray,Placeholder:"UUID, UUID",Hint:"Через запятую")];
+}

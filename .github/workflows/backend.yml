@@ -1,0 +1,38 @@
+name: backend
+on:
+  push:
+    paths: ["Backand/**", ".github/workflows/backend.yml"]
+  pull_request:
+    paths: ["Backand/**", ".github/workflows/backend.yml"]
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+          cache: true
+          cache-dependency-path: "Backand/**/packages.lock.json"
+      - run: dotnet restore Backand/Omuz.sln
+      - run: dotnet build Backand/Omuz.sln --no-restore --configuration Release --warnaserror
+      - run: dotnet test Backand/Omuz.sln --no-build --configuration Release --collect:"XPlat Code Coverage"
+      - run: docker build -f Backand/Api/Dockerfile .
+  clients:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with: { dotnet-version: 10.0.x }
+      - uses: actions/setup-node@v4
+        with: { node-version: 24, cache: npm, cache-dependency-path: front/package-lock.json }
+      - run: npm ci
+        working-directory: front
+      - run: npm run build && npm test
+        working-directory: front
+      - run: dotnet build Admin/Admin.csproj --configuration Release
+      - run: dotnet build Manager/Manager.csproj --configuration Release

@@ -1,0 +1,2 @@
+import type { LucideIcon } from 'lucide-react'
+export function StatCard({ icon:Icon, value, label, color }: { icon:LucideIcon; value:string|number; label:string; color?:string }) { return <div className="card stat" style={{'--glow':color} as React.CSSProperties}><div className="stat-icon"><Icon size={20}/></div><div className="stat-value">{value}</div><div className="stat-label">{label}</div></div> }

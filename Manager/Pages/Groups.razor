@@ -1,0 +1,7 @@
+@page "/groups"
+<EntityList Title="Группы" Description="Состав и загрузка групп филиала" Endpoint="api/v1/groups" Columns="cols" Fields="fields" />
+@code {
+    static readonly EntityList.Column[]
+    cols = [new("name", "Группа"), new("capacity", "Мест"), new("activeStudents", "Студентов"), new("teacherId", "Преподаватель")];
+    static readonly EntityList.Field[] fields=[new("name","Название",Required:true),new("courseId","ID курса",EntityList.FieldKind.Guid,true),new("branchId","ID филиала",EntityList.FieldKind.Guid,true),new("teacherId","ID преподавателя",EntityList.FieldKind.Guid),new("startDate","Начало",EntityList.FieldKind.Date,true),new("endDate","Окончание",EntityList.FieldKind.Date,true),new("capacity","Вместимость",EntityList.FieldKind.Integer,true,DefaultValue:"20"),new("description","Описание",EntityList.FieldKind.Multiline,Wide:true)];
+}

@@ -1,0 +1,8 @@
+@page "/schedules"
+<EntityList Title="Расписание" Description="Занятия, аудитории и контроль конфликтов" Endpoint="api/v1/schedules"
+            Columns="columns" Fields="fields" />
+@code {
+    private static readonly EntityList.Column[]
+    columns = [new("dayOfWeek", "День"), new("startTime", "Начало"), new("endTime", "Окончание"), new("groupId", "Группа"), new("roomId", "Аудитория")];
+    private static readonly EntityList.Field[] fields = [new("groupId","ID группы",EntityList.FieldKind.Guid,true),new("courseId","ID курса",EntityList.FieldKind.Guid,true),new("teacherId","ID преподавателя",EntityList.FieldKind.Guid,true),new("roomId","ID аудитории",EntityList.FieldKind.Guid,true),new("branchId","ID филиала",EntityList.FieldKind.Guid,true),new("dayOfWeek","День недели",Options:[new("1","Понедельник"),new("2","Вторник"),new("3","Среда"),new("4","Четверг"),new("5","Пятница"),new("6","Суббота"),new("0","Воскресенье")],Required:true),new("startTime","Начало",EntityList.FieldKind.Time,true),new("endTime","Окончание",EntityList.FieldKind.Time,true),new("effectiveFrom","Действует с",EntityList.FieldKind.Date,true),new("effectiveTo","Действует до",EntityList.FieldKind.Date)];
+}

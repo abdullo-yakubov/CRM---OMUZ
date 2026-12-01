@@ -1,0 +1,39 @@
+@inherits LayoutComponentBase
+@inject AuthState Auth
+@inject NavigationManager Navigation
+@if (Auth.IsAuthenticated)
+{
+    <div class="shell">
+        <aside class="sidebar"><a class="brand" href="/"><span class="logo">O</span><span>Omuz
+            <small>MANAGER</small></span></a>
+            <nav>
+                <NavLink href="/" Match="NavLinkMatch.All">▦ Статистика</NavLink>
+                <NavLink href="/students">♙ Студенты</NavLink>
+                <NavLink href="/awards">◇ Награды</NavLink>
+                <NavLink href="/groups">◉ Группы</NavLink>
+                <NavLink href="/employees">♜ Сотрудники</NavLink>
+                <NavLink href="/schedules">▤ Расписание</NavLink>
+                <NavLink href="/courses">▱ Курсы</NavLink>
+                <NavLink href="/operations">⚙ Администрация</NavLink>
+                <NavLink href="/branches">⌂ Филиалы</NavLink>
+            </nav>
+            <div class="sidebar-bottom">
+                <div class="profile"><span>MG</span>
+                    <div><strong>@Auth.UserName</strong><small>Текущий филиал</small></div>
+                </div><button class="btn ghost" @onclick="Logout"><span aria-hidden="true">↪</span><span>Выйти</span></button>
+            </div>
+        </aside>
+        <section class="work">
+            <header><button class="round mobile-nav-button" onclick="omuzPrefs.toggleSidebar()" aria-label="Открыть меню">☰</button>
+                <div><select class="pill" data-language-select onchange="omuzPrefs.setLanguage(this.value)" aria-label="Language"><option value="ru">RU</option><option value="en">EN</option><option value="tg">TJ</option></select><button class="round" data-theme-button onclick="omuzPrefs.toggleTheme()" aria-label="Theme">☀</button><a href="/notifications" class="round">♢</a></div>
+            </header>
+            <main class="page">@Body</main>
+        </section>
+    </div>
+}
+@code {
+    protected override void OnInitialized() { if (!Auth.IsAuthenticated) Navigation.NavigateTo("/login"); }
+    private async
+    Task Logout()
+    { await Auth.LogoutAsync(); Navigation.NavigateTo("/login", true); }
+}
