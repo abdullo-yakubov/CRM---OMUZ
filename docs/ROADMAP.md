@@ -7,8 +7,10 @@ Research basis: education CRMs (HOLLIHOP: scheduling, finance, sales funnel, com
 - Finance ledger rules (`Domain/Services/Ledger`) and debtors report `/api/v1/finance/debtors`.
 - Deterministic risk scoring (`Domain/Services/StudentRisk`: absences 40, grades 30, debt 20, lateness 10) and `/api/v1/analytics/at-risk-students`.
 
+- Automation: `RunAutomationCommand` + hourly `AutomationWorker` (`Automation:Enabled`, `Automation:IntervalMinutes`) create idempotent in-app notifications for debtors (7-day window) and overdue lead follow-ups (24h); manual `POST /api/v1/automation/run`.
+
 ## Next
-1. Automation: daily `BackgroundService` that writes Notifications (+ outbox) for debtors, high-risk students, overdue lead follow-ups (`Lead.NextContactAt`).
+1. Automation phase 2: notify teachers about high-risk students; deliver via email/Telegram through the outbox.
 2. gRPC: `Grpc.AspNetCore` notification stream + grpc-web for the portal; REST stays public.
 3. Frontend: charts, Kanban for leads, command palette, risk widget on dashboard.
 4. 3D/time (“4D”): branch/room 3D view and timeline of metrics; lazy-loaded with 2D fallback.

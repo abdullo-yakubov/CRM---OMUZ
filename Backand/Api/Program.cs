@@ -31,6 +31,7 @@ builder.Services.AddRateLimiter(o => o.AddFixedWindowLimiter("auth", x => { x.Pe
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(o => { o.SwaggerDoc("v1", new OpenApiInfo { Title = "Omuz CRM API", Version = "v1" }); o.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme { Name = "Authorization", Type = SecuritySchemeType.Http, Scheme = "bearer", BearerFormat = "JWT", In = ParameterLocation.Header }); });
 
+builder.Services.AddHostedService<Api.Services.AutomationWorker>();
 var app = builder.Build();
 if (args.Contains("--seed", StringComparer.OrdinalIgnoreCase))
 {

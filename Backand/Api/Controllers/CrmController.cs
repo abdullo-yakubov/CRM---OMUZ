@@ -29,3 +29,9 @@ public sealed class AnalyticsController(ISender sender) : ControllerBase
 {
     [HttpGet("at-risk-students")] public async Task<ActionResult<IReadOnlyList<AtRiskStudentDto>>> AtRisk(RiskLevel minLevel = RiskLevel.Medium, int take = 50, CancellationToken ct = default) => Ok(await sender.Send(new GetAtRiskStudentsQuery(minLevel, take), ct));
 }
+
+[ApiController, Route("api/v1/automation"), Authorize(Roles = "SuperAdmin,Admin")]
+public sealed class AutomationController(ISender sender) : ControllerBase
+{
+    [HttpPost("run")] public async Task<ActionResult<Application.Features.Automation.AutomationResult>> Run(CancellationToken ct) => Ok(await sender.Send(new Application.Features.Automation.RunAutomationCommand(), ct));
+}
