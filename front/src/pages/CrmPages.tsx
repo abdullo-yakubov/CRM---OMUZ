@@ -4,10 +4,11 @@ import { useTranslation } from 'react-i18next'
 import { api } from '../services/api'
 import { StateView } from '../components/StateView'
 import { LeadStatus, RiskLevel } from '../types/api'
-import type { AtRiskStudent, Debtor, Lead, LeadStatusValue, PageResult } from '../types/api'
+import type { AtRiskStudent, Debtor, Lead, LeadStatusValue, PageResult, RiskTrendPoint } from '../types/api'
 
 const FunnelChart = lazy(() => import('../components/FunnelChart'))
 const RiskScene = lazy(() => import('../components/RiskScene'))
+const RiskTrendChart = lazy(() => import('../components/RiskTrendChart'))
 const colors = ['#6366f1', '#3b82f6', '#f59e0b', '#22c55e', '#ef4444']
 const columns: { status: LeadStatusValue; key: string }[] = [
   { status: LeadStatus.New, key: 'leadNew' },
@@ -71,10 +72,17 @@ export function RiskPage() {
   const { t } = useTranslation()
   const risk = useQuery({ queryKey: ['at-risk'], queryFn: () => api.get<AtRiskStudent[]>('/api/v1/analytics/at-risk-students') })
   const bars = useMemo(() => (risk.data ?? []).slice(0, 36).map(s => ({ id: s.studentId, label: s.fullName, score: s.score, color: levelColor[s.level] })), [risk.data])
+  const trend = useQuery({ queryKey: ['risk-trend'], queryFn: () => api.get<RiskTrendPoint[]>('/api/v1/analytics/risk-trend?days=30') })
   const debtors = useQuery({ queryKey: ['debtors'], queryFn: () => api.get<Debtor[]>('/api/v1/finance/debtors') })
   return <div className="content">
     <h1 className="title">{t('risk')}</h1>
     {bars.length > 0 && <section className="card" style={{ marginBottom: 14 }}><Suspense fallback={null}><RiskScene bars={bars} /></Suspense></section>}
+    <section className="card" style={{ marginBottom: 14 }}>
+      <div className="card-title"><h2>{t('riskTrend')}</h2></div>
+      <StateView loading={trend.isLoading} error={trend.error} empty={!trend.data?.length}>
+        <Suspense fallback={null}><RiskTrendChart data={trend.data ?? []} averageLabel={t('avgScore')} highRiskLabel={t('highRiskCount')} /></Suspense>
+      </StateView>
+    </section>
     <div className="layout-2">
       <section className="card">
         <div className="card-title"><h2>{t('atRisk')}</h2><span className="badge">{risk.data?.length ?? 0}</span></div>

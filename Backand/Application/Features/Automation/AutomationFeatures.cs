@@ -1,4 +1,5 @@
 using Application.Abstractions;
+using Application.Features.Analytics;
 using Application.Features.Finance;
 using Domain.Entities;
 using Domain.Enums;
@@ -6,7 +7,7 @@ using MediatR;
 
 namespace Application.Features.Automation;
 
-public sealed record AutomationResult(int DebtReminders, int LeadFollowUps);
+public sealed record AutomationResult(int DebtReminders, int LeadFollowUps, int RiskSnapshots = 0);
 public sealed record RunAutomationCommand(DateTimeOffset? Now = null) : IRequest<AutomationResult>;
 
 /// <summary>
@@ -25,8 +26,24 @@ public sealed class RunAutomationHandler(IAppDbContext db) : IRequestHandler<Run
         var now = c.Now ?? DateTimeOffset.UtcNow;
         var debts = NotifyDebtors(now);
         var leads = NotifyOverdueLeads(now);
-        if (debts + leads > 0) await db.SaveChangesAsync(ct);
-        return new AutomationResult(debts, leads);
+        var snapshots = RecordRiskSnapshots(now);
+        if (debts + leads + snapshots > 0) await db.SaveChangesAsync(ct);
+        return new AutomationResult(debts, leads, snapshots);
+    }
+
+    /// <summary>Stores one risk reading per active student per UTC day (existing rows are kept, so reruns are no-ops).</summary>
+    private int RecordRiskSnapshots(DateTimeOffset now)
+    {
+        var day = DateOnly.FromDateTime(now.UtcDateTime);
+        var done = db.RiskSnapshots.Where(x => x.Day == day).Select(x => x.StudentId).ToList().ToHashSet();
+        var count = 0;
+        foreach (var r in RiskCalculator.Assess(db, db.Students.Where(s => s.Status == StudentStatus.Active)))
+        {
+            if (!done.Add(r.StudentId)) continue;
+            db.Add(new RiskSnapshot { StudentId = r.StudentId, BranchId = r.BranchId, Day = day, Score = r.Score, Level = r.Level });
+            count++;
+        }
+        return count;
     }
 
     private int NotifyDebtors(DateTimeOffset now)

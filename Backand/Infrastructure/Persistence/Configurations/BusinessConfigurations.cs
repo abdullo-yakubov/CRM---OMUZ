@@ -76,3 +76,14 @@ public sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
         b.HasQueryFilter(x => !x.IsDeleted);
     }
 }
+
+public sealed class RiskSnapshotConfiguration : IEntityTypeConfiguration<RiskSnapshot>
+{
+    public void Configure(EntityTypeBuilder<RiskSnapshot> b)
+    {
+        b.Property(x => x.Level).HasConversion<string>().HasMaxLength(20);
+        b.HasIndex(x => new { x.StudentId, x.Day }).IsUnique();
+        b.HasIndex(x => new { x.BranchId, x.Day });
+        b.HasQueryFilter(x => !x.IsDeleted);
+    }
+}

@@ -1,4 +1,5 @@
 using Application.Abstractions;
+using Application.Features.Analytics;
 using Application.Features.Automation;
 using Domain.Entities;
 using Domain.Enums;
@@ -11,12 +12,14 @@ internal sealed class FakeDb : IAppDbContext
     public List<Payment> PaymentList { get; } = [];
     public List<Lead> LeadList { get; } = [];
     public List<Notification> NotificationList { get; } = [];
+    public List<RiskSnapshot> SnapshotList { get; } = [];
     public int Saves { get; private set; }
 
     public IQueryable<Student> Students => StudentList.AsQueryable();
     public IQueryable<Payment> Payments => PaymentList.AsQueryable();
     public IQueryable<Lead> Leads => LeadList.AsQueryable();
     public IQueryable<Notification> Notifications => NotificationList.AsQueryable();
+    public IQueryable<RiskSnapshot> RiskSnapshots => SnapshotList.AsQueryable();
     public IQueryable<StudentStatusHistory> StudentStatusHistories => Array.Empty<StudentStatusHistory>().AsQueryable();
     public IQueryable<Group> Groups => Array.Empty<Group>().AsQueryable();
     public IQueryable<Course> Courses => Array.Empty<Course>().AsQueryable();
@@ -31,7 +34,7 @@ internal sealed class FakeDb : IAppDbContext
     public IQueryable<Award> Awards => Array.Empty<Award>().AsQueryable();
     public IQueryable<Assessment> Assessments => Array.Empty<Assessment>().AsQueryable();
 
-    public void Add<T>(T entity) where T : class { if (entity is Notification n) NotificationList.Add(n); }
+    public void Add<T>(T entity) where T : class { if (entity is Notification n) NotificationList.Add(n); else if (entity is RiskSnapshot r) SnapshotList.Add(r); }
     public void Remove<T>(T entity) where T : class { }
     public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default) { Saves++; return Task.FromResult(1); }
     public Task ExecuteInTransactionAsync(Func<CancellationToken, Task> action, CancellationToken cancellationToken) => action(cancellationToken);
@@ -84,7 +87,7 @@ public sealed class AutomationTests
         db.StudentList.Add(new Student { FirstName = "No", LastName = "Account", Status = StudentStatus.Active, BranchId = Guid.NewGuid() });
         var result = await new RunAutomationHandler(db).Handle(new RunAutomationCommand(Now), default);
         Assert.Equal(0, result.DebtReminders);
-        Assert.Equal(0, db.Saves);
+        Assert.Empty(db.NotificationList); // snapshots may still be saved, but no notifications are created
     }
 
     [Fact]
@@ -100,5 +103,60 @@ public sealed class AutomationTests
         Assert.Equal(1, result.LeadFollowUps);
         Assert.Equal("Lead follow-up: Overdue", Assert.Single(db.NotificationList).Title);
         Assert.Equal(0, (await handler.Handle(new RunAutomationCommand(Now.AddHours(1)), default)).LeadFollowUps);
+    }
+}
+
+public sealed class RiskSnapshotTests
+{
+    private static readonly DateTimeOffset Now = new(2026, 12, 20, 12, 0, 0, TimeSpan.Zero);
+
+    private static FakeDb OneActiveStudent()
+    {
+        var db = new FakeDb();
+        db.StudentList.Add(new Student { FirstName = "Ali", LastName = "Valiev", Status = StudentStatus.Active, BranchId = Guid.NewGuid() });
+        return db;
+    }
+
+    [Fact]
+    public async Task Automation_records_one_snapshot_per_student_per_day()
+    {
+        var db = OneActiveStudent();
+        var handler = new RunAutomationHandler(db);
+        var first = await handler.Handle(new RunAutomationCommand(Now), default);
+        var again = await handler.Handle(new RunAutomationCommand(Now.AddHours(3)), default);
+        var nextDay = await handler.Handle(new RunAutomationCommand(Now.AddDays(1)), default);
+        Assert.Equal(1, first.RiskSnapshots);
+        Assert.Equal(0, again.RiskSnapshots);
+        Assert.Equal(1, nextDay.RiskSnapshots);
+        Assert.Equal(2, db.SnapshotList.Count);
+    }
+
+    [Fact]
+    public async Task Inactive_students_get_no_snapshot()
+    {
+        var db = OneActiveStudent();
+        db.StudentList[0].Status = StudentStatus.Left;
+        var result = await new RunAutomationHandler(db).Handle(new RunAutomationCommand(Now), default);
+        Assert.Equal(0, result.RiskSnapshots);
+    }
+
+    [Fact]
+    public async Task Trend_aggregates_per_day_and_respects_branch_scope()
+    {
+        var db = new FakeDb(); var mine = Guid.NewGuid(); var other = Guid.NewGuid();
+        var day = DateOnly.FromDateTime(Now.UtcDateTime);
+        db.SnapshotList.Add(new RiskSnapshot { StudentId = Guid.NewGuid(), BranchId = mine, Day = day, Score = 20, Level = RiskLevel.Low });
+        db.SnapshotList.Add(new RiskSnapshot { StudentId = Guid.NewGuid(), BranchId = mine, Day = day, Score = 80, Level = RiskLevel.High });
+        db.SnapshotList.Add(new RiskSnapshot { StudentId = Guid.NewGuid(), BranchId = other, Day = day, Score = 100, Level = RiskLevel.High });
+        var user = new BranchUser(mine);
+        var points = await new GetRiskTrendHandler(db, user).Handle(new GetRiskTrendQuery(7, day), default);
+        var p = Assert.Single(points);
+        Assert.Equal(2, p.Students); Assert.Equal(50.0, p.AverageScore); Assert.Equal(1, p.HighRisk);
+    }
+
+    private sealed class BranchUser(Guid branch) : ICurrentUser
+    {
+        public Guid? UserId => null; public Guid? BranchId => branch; public bool IsSuperAdmin => false;
+        public bool HasPermission(string permission) => true;
     }
 }

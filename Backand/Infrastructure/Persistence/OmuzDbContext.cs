@@ -52,6 +52,7 @@ public sealed class OmuzDbContext(DbContextOptions<OmuzDbContext> options)
     public DbSet<BackgroundJobRecord> BackgroundJobs => Set<BackgroundJobRecord>();
     public DbSet<FileRecord> Files => Set<FileRecord>();
     public DbSet<Lead> LeadsSet => Set<Lead>();
+    public DbSet<RiskSnapshot> RiskSnapshotsSet => Set<RiskSnapshot>();
 
     IQueryable<Student> IAppDbContext.Students => StudentsSet;
     IQueryable<StudentStatusHistory> IAppDbContext.StudentStatusHistories => StudentStatusHistoriesSet;
@@ -70,6 +71,7 @@ public sealed class OmuzDbContext(DbContextOptions<OmuzDbContext> options)
     IQueryable<Notification> IAppDbContext.Notifications => NotificationsSet;
     IQueryable<Assessment> IAppDbContext.Assessments => Assessments;
     IQueryable<Lead> IAppDbContext.Leads => LeadsSet;
+    IQueryable<RiskSnapshot> IAppDbContext.RiskSnapshots => RiskSnapshotsSet;
 
     void IAppDbContext.Add<T>(T entity) => Add(entity);
     void IAppDbContext.Remove<T>(T entity) => Remove(entity);
@@ -95,7 +97,7 @@ public sealed class OmuzDbContext(DbContextOptions<OmuzDbContext> options)
 
     public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        var changed = ChangeTracker.Entries<BaseEntity>().Where(x => x.Entity is not AuditLog && x.Entity is not RefreshTokenRecord && x.Entity is not LoginHistory && x.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToList();
+        var changed = ChangeTracker.Entries<BaseEntity>().Where(x => x.Entity is not AuditLog && x.Entity is not RiskSnapshot && x.Entity is not RefreshTokenRecord && x.Entity is not LoginHistory && x.State is EntityState.Added or EntityState.Modified or EntityState.Deleted).ToList();
         foreach (var entry in changed.Where(x => x.State == EntityState.Modified))
         {
             entry.Entity.UpdatedAt ??= DateTimeOffset.UtcNow;

@@ -17,4 +17,5 @@ export const RiskLevel = { Low: 0, Medium: 1, High: 2 } as const
 export type RiskLevelValue = (typeof RiskLevel)[keyof typeof RiskLevel]
 export type Lead = { id: string; fullName: string; phone?: string; email?: string; source?: string; status: LeadStatusValue; branchId: string; interestedCourseId?: string; nextContactAt?: string; convertedStudentId?: string; version: number }
 export type Debtor = { studentId: string; fullName: string; branchId: string; debt: number }
+export type RiskTrendPoint = { day: string; students: number; averageScore: number; highRisk: number }
 export type AtRiskStudent = { studentId: string; fullName: string; branchId: string; score: number; level: RiskLevelValue; factors: string[]; debt: number }

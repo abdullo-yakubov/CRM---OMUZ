@@ -28,6 +28,7 @@ public sealed class FinanceController(ISender sender) : ControllerBase
 public sealed class AnalyticsController(ISender sender) : ControllerBase
 {
     [HttpGet("at-risk-students")] public async Task<ActionResult<IReadOnlyList<AtRiskStudentDto>>> AtRisk(RiskLevel minLevel = RiskLevel.Medium, int take = 50, CancellationToken ct = default) => Ok(await sender.Send(new GetAtRiskStudentsQuery(minLevel, take), ct));
+    [HttpGet("risk-trend")] public async Task<ActionResult<IReadOnlyList<RiskTrendPoint>>> RiskTrend(int days = 30, CancellationToken ct = default) => Ok(await sender.Send(new GetRiskTrendQuery(days), ct));
 }
 
 [ApiController, Route("api/v1/automation"), Authorize(Roles = "SuperAdmin,Admin")]
