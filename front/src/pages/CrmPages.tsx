@@ -1,3 +1,4 @@
+import { Suspense, lazy } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../services/api'
@@ -5,6 +6,8 @@ import { StateView } from '../components/StateView'
 import { LeadStatus, RiskLevel } from '../types/api'
 import type { AtRiskStudent, Debtor, Lead, LeadStatusValue, PageResult } from '../types/api'
 
+const FunnelChart = lazy(() => import('../components/FunnelChart'))
+const colors = ['#6366f1', '#3b82f6', '#f59e0b', '#22c55e', '#ef4444']
 const columns: { status: LeadStatusValue; key: string }[] = [
   { status: LeadStatus.New, key: 'leadNew' },
   { status: LeadStatus.Contacted, key: 'leadContacted' },
@@ -40,6 +43,7 @@ export function LeadsPage() {
   return <div className="content">
     <h1 className="title">{t('leads')}</h1>
     <StateView loading={q.isLoading} error={error} empty={!q.data?.items.length}>
+      <section className="card" style={{ marginBottom: 14 }}><Suspense fallback={null}><FunnelChart data={columns.map((c, i) => ({ name: t(c.key), value: q.data?.items.filter(l => l.status === c.status).length ?? 0, color: colors[i] }))} /></Suspense></section>
       <div className="kanban" role="list">
         {columns.map(col => {
           const items = q.data?.items.filter(l => l.status === col.status) ?? []
