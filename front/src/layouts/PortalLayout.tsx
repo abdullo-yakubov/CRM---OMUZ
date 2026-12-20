@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { NavLink, Outlet, useNavigate } from 'react-router-dom'
-import { Award, Bell, BookOpen, CalendarDays, ChartNoAxesCombined, CheckCircle2, GraduationCap, LogOut, Menu, UsersRound } from 'lucide-react'
+import { Award, Bell, BookOpen, Funnel, ShieldAlert, CalendarDays, ChartNoAxesCombined, CheckCircle2, GraduationCap, LogOut, Menu, UsersRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { useAppDispatch, useAppSelector, setUser } from '../store'
 import { api, setAccessToken } from '../services/api'
@@ -13,7 +13,7 @@ const items = [
 
 export function PortalLayout() {
   const [open,setOpen]=useState(false); const [collapsed,setCollapsed]=useState(()=>localStorage.getItem('omuz-sidebar-collapsed')==='true'); const {t}=useTranslation(); const user=useAppSelector(x=>x.auth.user); const dispatch=useAppDispatch(); const navigate=useNavigate();
-  const teacher=user?.roles.includes('Teacher')
+  const teacher=user?.roles.includes('Teacher'); const staff=user?.roles.some(r=>['SuperAdmin','Admin','Manager'].includes(r))
   const logout=async()=>{try{await api.logout()}finally{setAccessToken(null);dispatch(setUser(null));navigate('/login')}}
   const toggleMenu=()=>{if(window.matchMedia('(max-width:760px)').matches)setOpen(value=>!value);else setCollapsed(value=>{const next=!value;localStorage.setItem('omuz-sidebar-collapsed',String(next));return next})}
   return <div className={`app ${collapsed?'sidebar-collapsed':''}`}>
@@ -22,6 +22,7 @@ export function PortalLayout() {
       <nav className="nav" aria-label="Основная навигация">
         {items.map(([key,to,Icon])=><NavLink key={key} to={to} end={to==='/'} onClick={()=>setOpen(false)}><Icon size={19}/>{t(key)}</NavLink>)}
         {teacher&&<NavLink to="/groups"><UsersRound size={19}/>{t('groups')}</NavLink>}
+        {staff&&<><NavLink to="/leads" onClick={()=>setOpen(false)}><Funnel size={19}/>{t('leads')}</NavLink><NavLink to="/risk" onClick={()=>setOpen(false)}><ShieldAlert size={19}/>{t('risk')}</NavLink></>}
       </nav>
       <div className="sidebar-footer">
         <div className="user-mini"><div className="avatar">{user?.userName?.[0]?.toUpperCase()??'U'}</div><div style={{minWidth:0}}><div style={{fontWeight:700,fontSize:13,overflow:'hidden',textOverflow:'ellipsis'}}>{user?.userName}</div><div className="muted" style={{fontSize:11}}>{user?.roles[0]}</div></div></div>
