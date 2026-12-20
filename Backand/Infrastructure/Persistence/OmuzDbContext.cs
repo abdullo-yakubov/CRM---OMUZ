@@ -51,6 +51,7 @@ public sealed class OmuzDbContext(DbContextOptions<OmuzDbContext> options)
     public DbSet<OutboxMessage> OutboxMessages => Set<OutboxMessage>();
     public DbSet<BackgroundJobRecord> BackgroundJobs => Set<BackgroundJobRecord>();
     public DbSet<FileRecord> Files => Set<FileRecord>();
+    public DbSet<Lead> LeadsSet => Set<Lead>();
 
     IQueryable<Student> IAppDbContext.Students => StudentsSet;
     IQueryable<StudentStatusHistory> IAppDbContext.StudentStatusHistories => StudentStatusHistoriesSet;
@@ -67,6 +68,8 @@ public sealed class OmuzDbContext(DbContextOptions<OmuzDbContext> options)
     IQueryable<Grade> IAppDbContext.Grades => GradesSet;
     IQueryable<Award> IAppDbContext.Awards => AwardsSet;
     IQueryable<Notification> IAppDbContext.Notifications => NotificationsSet;
+    IQueryable<Assessment> IAppDbContext.Assessments => Assessments;
+    IQueryable<Lead> IAppDbContext.Leads => LeadsSet;
 
     void IAppDbContext.Add<T>(T entity) => Add(entity);
     void IAppDbContext.Remove<T>(T entity) => Remove(entity);

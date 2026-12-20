@@ -19,6 +19,8 @@ public interface IAppDbContext
     IQueryable<Grade> Grades { get; }
     IQueryable<Award> Awards { get; }
     IQueryable<Notification> Notifications { get; }
+    IQueryable<Assessment> Assessments { get; }
+    IQueryable<Lead> Leads { get; }
     void Add<T>(T entity) where T : class;
     void Remove<T>(T entity) where T : class;
     Task<int> SaveChangesAsync(CancellationToken cancellationToken = default);

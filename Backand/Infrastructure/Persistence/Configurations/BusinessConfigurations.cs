@@ -63,3 +63,16 @@ public sealed class AuditLogConfiguration : IEntityTypeConfiguration<AuditLog>
 {
     public void Configure(EntityTypeBuilder<AuditLog> b) { b.HasIndex(x => x.CreatedAt); b.HasIndex(x => new { x.EntityType, x.EntityId }); }
 }
+
+public sealed class LeadConfiguration : IEntityTypeConfiguration<Lead>
+{
+    public void Configure(EntityTypeBuilder<Lead> b)
+    {
+        b.Property(x => x.FullName).HasMaxLength(200).IsRequired();
+        b.Property(x => x.Phone).HasMaxLength(30); b.Property(x => x.Email).HasMaxLength(256);
+        b.Property(x => x.Source).HasMaxLength(100); b.Property(x => x.LostReason).HasMaxLength(500); b.Property(x => x.Notes).HasMaxLength(2000);
+        b.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
+        b.HasIndex(x => new { x.BranchId, x.Status }); b.HasIndex(x => x.NextContactAt);
+        b.HasQueryFilter(x => !x.IsDeleted);
+    }
+}
