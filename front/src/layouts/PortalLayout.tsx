@@ -5,6 +5,7 @@ import { useTranslation } from 'react-i18next'
 import { useAppDispatch, useAppSelector, setUser } from '../store'
 import { api, setAccessToken } from '../services/api'
 import { Preferences } from '../components/Preferences'
+import { CommandPalette } from '../components/CommandPalette'
 
 const items = [
   ['dashboard', '/', ChartNoAxesCombined], ['schedule','/schedule',CalendarDays], ['attendance','/attendance',CheckCircle2],
@@ -14,6 +15,7 @@ const items = [
 export function PortalLayout() {
   const [open,setOpen]=useState(false); const [collapsed,setCollapsed]=useState(()=>localStorage.getItem('omuz-sidebar-collapsed')==='true'); const {t}=useTranslation(); const user=useAppSelector(x=>x.auth.user); const dispatch=useAppDispatch(); const navigate=useNavigate();
   const teacher=user?.roles.includes('Teacher'); const staff=user?.roles.some(r=>['SuperAdmin','Admin','Manager'].includes(r))
+  const paletteItems=[...items.map(([key,to])=>({key,to})),...(teacher?[{key:'groups',to:'/groups'}]:[]),...(staff?[{key:'leads',to:'/leads'},{key:'risk',to:'/risk'}]:[])]
   const logout=async()=>{try{await api.logout()}finally{setAccessToken(null);dispatch(setUser(null));navigate('/login')}}
   const toggleMenu=()=>{if(window.matchMedia('(max-width:760px)').matches)setOpen(value=>!value);else setCollapsed(value=>{const next=!value;localStorage.setItem('omuz-sidebar-collapsed',String(next));return next})}
   return <div className={`app ${collapsed?'sidebar-collapsed':''}`}>
@@ -32,6 +34,7 @@ export function PortalLayout() {
     <main className="main">
       <header className="topbar"><div className="actions"><button className="icon-button menu-toggle" type="button" aria-label="Menu" aria-expanded={open} aria-pressed={collapsed} onClick={toggleMenu}><Menu size={20}/></button></div><div className="actions"><Preferences/><button className="icon-button" type="button" aria-label={t('notifications')} onClick={()=>navigate('/notifications')}><Bell size={19}/></button></div></header>
       <Outlet/>
+      <CommandPalette items={paletteItems}/>
     </main>
   </div>
 }
