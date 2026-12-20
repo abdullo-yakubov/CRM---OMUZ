@@ -1,4 +1,4 @@
-import { Suspense, lazy } from 'react'
+import { Suspense, lazy, useMemo } from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { api } from '../services/api'
@@ -7,6 +7,7 @@ import { LeadStatus, RiskLevel } from '../types/api'
 import type { AtRiskStudent, Debtor, Lead, LeadStatusValue, PageResult } from '../types/api'
 
 const FunnelChart = lazy(() => import('../components/FunnelChart'))
+const RiskScene = lazy(() => import('../components/RiskScene'))
 const colors = ['#6366f1', '#3b82f6', '#f59e0b', '#22c55e', '#ef4444']
 const columns: { status: LeadStatusValue; key: string }[] = [
   { status: LeadStatus.New, key: 'leadNew' },
@@ -69,9 +70,11 @@ const levelColor = { [RiskLevel.Low]: '#22c55e', [RiskLevel.Medium]: '#f59e0b', 
 export function RiskPage() {
   const { t } = useTranslation()
   const risk = useQuery({ queryKey: ['at-risk'], queryFn: () => api.get<AtRiskStudent[]>('/api/v1/analytics/at-risk-students') })
+  const bars = useMemo(() => (risk.data ?? []).slice(0, 36).map(s => ({ id: s.studentId, label: s.fullName, score: s.score, color: levelColor[s.level] })), [risk.data])
   const debtors = useQuery({ queryKey: ['debtors'], queryFn: () => api.get<Debtor[]>('/api/v1/finance/debtors') })
   return <div className="content">
     <h1 className="title">{t('risk')}</h1>
+    {bars.length > 0 && <section className="card" style={{ marginBottom: 14 }}><Suspense fallback={null}><RiskScene bars={bars} /></Suspense></section>}
     <div className="layout-2">
       <section className="card">
         <div className="card-title"><h2>{t('atRisk')}</h2><span className="badge">{risk.data?.length ?? 0}</span></div>

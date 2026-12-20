@@ -99,3 +99,5 @@ th { color:var(--muted); font-size:12px; text-transform:uppercase; letter-spacin
 .palette ul { list-style:none; margin:8px 0 0; padding:0; max-height:320px; overflow:auto; }
 .palette li { padding:10px 12px; border-radius:9px; cursor:pointer; }
 .palette li.active { background:#6366f12b; color:#c7d2fe; }
+
+.risk-scene { width:100%; height:260px; border-radius:12px; overflow:hidden; background:radial-gradient(circle at 50% 30%,#1e1b4b66,transparent 70%); }
