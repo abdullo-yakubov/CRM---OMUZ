@@ -12,3 +12,5 @@ data/
 *.suo
 
 .fake
+.env.*
+!.env.example
