@@ -561,10 +561,10 @@ Host=localhost
 Port=5432
 Database=omuz_crm
 Username=postgres
-Password=REDACTED-PASSWORD
+Password=<задаётся через .env или user-secrets>
 ```
 
-Пароль `REDACTED-PASSWORD` разрешён только для локальной разработки и передаётся через `.env`/user-secrets. В repository хранится `.env.example` без реального production-секрета. В staging/production генерируется отдельный сильный пароль из secret manager.
+Пароль не хранится в репозитории: он передаётся через `.env` (в git-игнорируется) или user-secrets. В репозитории лежит только `.env.example` с плейсхолдерами. В staging/production генерируется отдельный сильный пароль из secret manager.
 
 ---
 
