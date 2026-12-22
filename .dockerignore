@@ -1,0 +1,10 @@
+.git
+.env
+**/bin
+**/obj
+**/node_modules
+front/dist
+**/logs
+**/data
+**/*.tsbuildinfo
+.DS_Store
